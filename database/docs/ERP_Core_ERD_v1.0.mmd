@@ -1,0 +1,365 @@
+---
+title: ERP Core ERD v1.0
+version: 1.0
+date: 2026-11-28
+---
+
+erDiagram
+    BRANDS ||--o{ PRODUCTS : owns
+    PRODUCTS ||--o{ PRODUCT_UNITS : has
+    PRODUCTS ||--o{ PRODUCT_CATEGORY_ASSIGNMENTS : classified
+    PRODUCT_CATEGORIES ||--o{ PRODUCT_CATEGORY_ASSIGNMENTS : contains
+    PRODUCT_UNITS ||--o{ PRODUCT_BARCODES : scanned_as
+
+    BUSINESS_ENTITIES ||--o| CUSTOMER_PROFILES : customer_role
+    BUSINESS_ENTITIES ||--o| SUPPLIER_PROFILES : supplier_role
+    BUSINESS_ENTITIES ||--o{ SUPPLIER_CONTACTS : represented_for
+    CONTACTS ||--o{ SUPPLIER_CONTACTS : represents
+
+    BUSINESS_ENTITIES ||--o{ SUPPLIER_PRODUCTS : supplies
+    PRODUCTS ||--o{ SUPPLIER_PRODUCTS : sourced_as
+    SUPPLIER_PRODUCTS ||--o{ SUPPLIER_PRODUCT_PRICES : price_history
+
+    BUSINESS_ENTITIES ||--o{ PURCHASE_INVOICES : supplier
+    PURCHASE_INVOICES ||--|{ PURCHASE_INVOICE_LINES : contains
+    PURCHASE_INVOICES ||--o{ WAREHOUSE_RECEIPTS : received_by
+    WAREHOUSE_RECEIPTS ||--|{ WAREHOUSE_RECEIPT_LINES : contains
+    PURCHASE_INVOICE_LINES ||--o{ WAREHOUSE_RECEIPT_LINES : fulfilled_by
+
+    PRODUCTS ||--o{ INVENTORY_BATCHES : expiry_bucket
+    INVENTORY_BATCHES ||--o{ BATCH_RECEIPT_SOURCES : provenance
+    WAREHOUSE_RECEIPT_LINES ||--o{ BATCH_RECEIPT_SOURCES : contributes
+    WAREHOUSES ||--o{ STOCK_BALANCES : holds
+    INVENTORY_BATCHES ||--o{ STOCK_BALANCES : stored_as
+    PRODUCTS ||--o{ STOCK_BALANCES : quantified_as
+    WAREHOUSES ||--o{ INVENTORY_COST_STATES : valued_at
+    PRODUCTS ||--o{ INVENTORY_COST_STATES : moving_average
+    STOCK_BALANCES ||--o{ RESERVATION_ALLOCATIONS : reserved_from
+
+    BUSINESS_ENTITIES ||--o{ SALES_ORDERS : customer
+    SALES_ORDERS ||--|{ SALES_ORDER_LINES : contains
+    SALES_ORDER_LINES ||--o{ RESERVATION_ALLOCATIONS : reserves
+    SALES_ORDER_LINES ||--o| BACKORDER_LINES : shortage
+    SALES_ORDERS ||--o{ RESERVATION_DEPOSITS : optional_deposit
+    SALES_ORDERS ||--o{ SALES_INVOICES : invoiced_as
+    SALES_INVOICES ||--|{ SALES_INVOICE_LINES : contains
+
+    SALES_INVOICES ||--o{ RETURNS : customer_return_source
+    PURCHASE_INVOICES ||--o{ RETURNS : supplier_return_source
+    RETURNS ||--|{ RETURN_LINES : contains
+    RETURN_LINES ||--o{ RETURN_INSPECTIONS : inspected_by
+    RETURNS ||--o{ REFUNDS : settled_by
+
+    CASH_ACCOUNTS ||--o{ PAYMENTS : receives_or_pays
+    PAYMENTS ||--o{ PAYMENT_ALLOCATIONS : allocated
+    CASH_ACCOUNTS ||--o{ CASH_TRANSACTIONS : records
+    JOURNAL_ENTRIES ||--|{ JOURNAL_LINES : contains
+    FINANCIAL_ACCOUNTS ||--o{ JOURNAL_LINES : account
+    EXPENSE_CATEGORIES ||--o{ EXPENSES : classifies
+    CASH_ACCOUNTS ||--o{ EXPENSES : paid_from
+    THIRD_PARTY_SETTLEMENTS ||--|{ THIRD_PARTY_SETTLEMENT_LINES : contains
+
+    IDENTITY_USERS ||--o{ AUDIT_LOGS : performs
+    IDENTITY_USERS ||--o{ APPROVAL_REQUESTS : requests_or_decides
+    MIGRATION_BATCHES ||--o{ MIGRATION_ERRORS : records
+
+    BRANDS {
+        bigint brand_id PK
+        text brand_name UK
+        boolean is_active
+    }
+    PRODUCTS {
+        bigint product_id PK
+        text product_code UK
+        text product_name
+        bigint brand_id FK
+        bigint base_unit_id FK
+        boolean expiry_required
+        boolean is_active
+    }
+    PRODUCT_CATEGORIES {
+        bigint category_id PK
+        text category_name UK
+        boolean is_active
+    }
+    PRODUCT_CATEGORY_ASSIGNMENTS {
+        bigint product_id PK,FK
+        bigint category_id PK,FK
+    }
+    PRODUCT_UNITS {
+        bigint product_unit_id PK
+        bigint product_id FK
+        bigint unit_id FK
+        numeric conversion_to_base
+        boolean is_base_unit
+    }
+    PRODUCT_BARCODES {
+        bigint barcode_id PK
+        bigint product_unit_id FK
+        text barcode_value UK_active
+        boolean is_primary
+        boolean is_active
+    }
+    BUSINESS_ENTITIES {
+        bigint entity_id PK
+        text entity_code UK
+        text entity_name
+        boolean is_active
+    }
+    CUSTOMER_PROFILES {
+        bigint entity_id PK,FK
+        text customer_type
+    }
+    SUPPLIER_PROFILES {
+        bigint entity_id PK,FK
+        text supplier_type
+    }
+    CONTACTS {
+        bigint contact_id PK
+        text contact_name
+        text phone
+    }
+    SUPPLIER_CONTACTS {
+        bigint supplier_entity_id PK,FK
+        bigint contact_id PK,FK
+        boolean is_primary
+    }
+    SUPPLIER_PRODUCTS {
+        bigint supplier_product_id PK
+        bigint supplier_entity_id FK
+        bigint product_id FK
+        boolean is_active
+    }
+    SUPPLIER_PRODUCT_PRICES {
+        bigint supplier_product_price_id PK
+        bigint supplier_product_id FK
+        numeric price_egp
+        timestamptz observed_at
+    }
+    PURCHASE_INVOICES {
+        bigint purchase_invoice_id PK
+        text internal_document_no UK
+        bigint supplier_entity_id FK
+        numeric discount_percent
+        numeric net_total_egp
+        text status
+    }
+    PURCHASE_INVOICE_LINES {
+        bigint purchase_invoice_line_id PK
+        bigint purchase_invoice_id FK
+        bigint product_id FK
+        numeric paid_quantity
+        numeric free_quantity
+        numeric net_line_amount_egp
+    }
+    WAREHOUSES {
+        bigint warehouse_id PK
+        text warehouse_code UK
+        text warehouse_name
+    }
+    WAREHOUSE_RECEIPTS {
+        bigint receipt_id PK
+        bigint purchase_invoice_id FK
+        bigint warehouse_id FK
+        text status
+    }
+    WAREHOUSE_RECEIPT_LINES {
+        bigint receipt_line_id PK
+        bigint receipt_id FK
+        bigint purchase_invoice_line_id FK
+        bigint product_id FK
+        date expiry_date
+        numeric received_base_quantity
+    }
+    INVENTORY_BATCHES {
+        bigint batch_id PK
+        bigint product_id FK
+        text batch_number UK
+        date expiry_date
+    }
+    BATCH_RECEIPT_SOURCES {
+        bigint batch_receipt_source_id PK
+        bigint batch_id FK
+        bigint receipt_line_id FK
+        numeric received_base_quantity
+        numeric remaining_base_quantity
+    }
+    STOCK_BALANCES {
+        bigint stock_balance_id PK
+        bigint warehouse_id FK
+        bigint product_id FK
+        bigint batch_id FK
+        numeric on_hand_base_quantity
+        numeric reserved_base_quantity
+    }
+    INVENTORY_COST_STATES {
+        bigint warehouse_id PK,FK
+        bigint product_id PK,FK
+        numeric quantity_base
+        numeric inventory_value_egp
+        numeric moving_average_cost_egp
+    }
+    SALES_ORDERS {
+        bigint sales_order_id PK
+        bigint customer_entity_id FK
+        text order_no UK
+        text status
+    }
+    SALES_ORDER_LINES {
+        bigint sales_order_line_id PK
+        bigint sales_order_id FK
+        bigint product_id FK
+        numeric ordered_quantity
+        numeric reserved_quantity
+        numeric backordered_quantity
+    }
+    RESERVATION_ALLOCATIONS {
+        bigint reservation_allocation_id PK
+        bigint sales_order_line_id FK
+        bigint stock_balance_id FK
+        numeric allocated_base_quantity
+    }
+    BACKORDER_LINES {
+        bigint backorder_line_id PK
+        bigint sales_order_line_id FK
+        numeric remaining_quantity_base
+        text status
+    }
+    RESERVATION_DEPOSITS {
+        bigint reservation_deposit_id PK
+        bigint sales_order_id FK
+        numeric amount_egp
+        text status
+    }
+    SALES_INVOICES {
+        bigint sales_invoice_id PK
+        bigint customer_entity_id FK
+        bigint sales_order_id FK
+        text invoice_no UK
+        numeric net_total_egp
+    }
+    SALES_INVOICE_LINES {
+        bigint sales_invoice_line_id PK
+        bigint sales_invoice_id FK
+        bigint product_id FK
+        text product_name_snapshot
+        numeric quantity
+        numeric line_total_egp
+    }
+    RETURNS {
+        bigint return_id PK
+        bigint customer_sales_invoice_id FK
+        bigint supplier_purchase_invoice_id FK
+        text return_direction
+        text status
+    }
+    RETURN_LINES {
+        bigint return_line_id PK
+        bigint return_id FK
+        bigint product_id FK
+        numeric quantity_base
+    }
+    RETURN_INSPECTIONS {
+        bigint inspection_id PK
+        bigint return_line_id FK
+        numeric accepted_quantity_base
+        numeric rejected_quantity_base
+        text disposition
+    }
+    REFUNDS {
+        bigint refund_id PK
+        bigint return_id FK
+        numeric amount_egp
+        text refund_type
+    }
+    CASH_ACCOUNTS {
+        bigint cash_account_id PK
+        text account_code UK
+        text currency_code
+    }
+    PAYMENTS {
+        bigint payment_id PK
+        bigint cash_account_id FK
+        numeric amount_egp
+        text direction
+        text status
+    }
+    PAYMENT_ALLOCATIONS {
+        bigint payment_allocation_id PK
+        bigint payment_id FK
+        numeric allocated_amount_egp
+    }
+    CASH_TRANSACTIONS {
+        bigint cash_transaction_id PK
+        bigint cash_account_id FK
+        bigint payment_id FK
+        numeric amount_egp
+    }
+    FINANCIAL_ACCOUNTS {
+        bigint financial_account_id PK
+        text account_code UK
+        text account_type
+    }
+    JOURNAL_ENTRIES {
+        bigint journal_entry_id PK
+        text journal_no UK
+        text status
+        date entry_date
+    }
+    JOURNAL_LINES {
+        bigint journal_line_id PK
+        bigint journal_entry_id FK
+        bigint financial_account_id FK
+        numeric debit_egp
+        numeric credit_egp
+    }
+    EXPENSE_CATEGORIES {
+        bigint expense_category_id PK
+        text category_name UK
+    }
+    EXPENSES {
+        bigint expense_id PK
+        bigint expense_category_id FK
+        bigint cash_account_id FK
+        numeric amount_egp
+        text status
+    }
+    THIRD_PARTY_SETTLEMENTS {
+        bigint settlement_id PK
+        text settlement_no UK
+        text status
+    }
+    THIRD_PARTY_SETTLEMENT_LINES {
+        bigint settlement_line_id PK
+        bigint settlement_id FK
+        bigint party_entity_id FK
+        numeric amount_egp
+    }
+    IDENTITY_USERS {
+        bigint user_id PK
+        text username UK
+        boolean is_active
+    }
+    AUDIT_LOGS {
+        bigint audit_log_id PK
+        bigint actor_user_id FK
+        timestamptz event_at
+        text action
+    }
+    APPROVAL_REQUESTS {
+        bigint approval_request_id PK
+        bigint requested_by FK
+        bigint approver_user_id FK
+        text decision
+    }
+    MIGRATION_BATCHES {
+        bigint migration_batch_id PK
+        text source_system
+        text status
+    }
+    MIGRATION_ERRORS {
+        bigint migration_error_id PK
+        bigint migration_batch_id FK
+        text source_table
+        text error_code
+    }
