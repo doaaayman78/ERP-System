@@ -1,0 +1,22 @@
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example
+
+# Node / Vite
+node_modules/
+dist/
+.vite/
+
+# .NET outputs (when the backend project is added)
+bin/
+obj/
+
+# IDE / OS
+.idea/workspace.xml
+.vscode/
+.DS_Store
+
+# Local build artifacts and downloaded archives
+*.tsbuildinfo
+*.zip

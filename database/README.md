@@ -2,7 +2,7 @@
 
 This is the initial single-PostgreSQL deployment for the ERP. Each schema is a future service boundary: `identity`, `party`, `catalog`, `pricing`, `inventory`, `procurement`, `sales`, `returns`, `finance`, `audit`, and `integration`. PostgreSQL is the only supported engine; all timestamps are UTC `timestamptz` and all amounts/quantities use exact `numeric` types.
 
-The repository uses one consolidated install file, `database/schema.sql`, rather than a migration directory. The backend is intended to be ASP.NET Core with Npgsql, and the React + TypeScript frontend communicates through backend APIs.
+The repository keeps `database/schema.sql` as the consolidated fresh-install file and also ships versioned additive scripts under `database/migrations/` for databases that have already been initialized. The backend is intended to be ASP.NET Core with Npgsql, and the React + TypeScript frontend communicates through backend APIs. The uploaded project snapshot does not include an ASP.NET Core source project yet.
 
 ## Ownership and relationships
 
@@ -12,9 +12,9 @@ Foreign keys exist only inside a service boundary. IDs such as `customer_id`, `s
 
 ## Installing the schema
 
-Install the complete database with `psql "$env:DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql`. Run it against a new database, review extension privileges with your DBA, and take a backup before reinstallation. For production evolution, use your backend deployment process to introduce separately reviewed versioned changes; this repository intentionally ships the initial database as one consolidated PostgreSQL script.
+For a new database, install the complete database with `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql`. The consolidated script includes the initial schema and the additive alignment migration. For an existing database created from an earlier archive, take and test a backup, then run `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_additive_erp_alignment.sql`. Editing `schema.sql` does not update an already initialized PostgreSQL data volume. Never use `docker compose down -v` unless you explicitly intend to delete the named database volume.
 
-The seed migration is development data. The admin password is deliberately a placeholder and must be replaced by the identity service with an Argon2id/bcrypt hash before use.
+The seed section is development data. The admin password is deliberately a placeholder and must be replaced by the identity service with an Argon2id/bcrypt hash before use.
 
 ## Integrity and concurrency
 
@@ -33,3 +33,12 @@ Use encrypted, tested base backups plus WAL archiving and point-in-time recovery
 ## Reporting
 
 The reporting section of `database/schema.sql` provides read-only abstractions for stock, low stock, expiring stock, sales/purchases, outstanding invoices, cash, prices, reservations, returns, refunds, and product totals. Customer/supplier statement views are intentionally a foundation; production reporting should union posted invoices, returns, payments, credits, and journal lines according to the accounting policy.
+
+
+## ERP Design v1.0 alignment
+
+See [docs/DATABASE_ALIGNMENT_NOTES.md](docs/DATABASE_ALIGNMENT_NOTES.md) for the additive changes, compatibility rules, and business decisions still open. Run [queries/preflight_alignment.sql](queries/preflight_alignment.sql) before enabling new workflows. The most important new transactional templates are in [queries/operations.sql](queries/operations.sql): receipt-to-invoice traceability, MWA receipt/issue valuation, FEFO physical allocation, partial reservations/backorders, customer-specific pricing, operating expenses, and journal reversal.
+
+The database now defaults new financial records to EGP. Historical currency fields are intentionally not converted automatically. The migration reports legacy non-EGP records for review.
+
+The additive migration follows this same boundary rule: new cross-schema references are stored as identifiers and must be checked by the owning application service; same-schema relationships use database foreign keys.

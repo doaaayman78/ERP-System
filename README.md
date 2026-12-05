@@ -12,11 +12,12 @@ Production-oriented ERP foundation using **PostgreSQL 16**, **ASP.NET Core**, an
 ### 1. Database (`database/`)
 The PostgreSQL database implementation is available as a consolidated script:
 - [database/schema.sql](database/schema.sql) — schemas, tables, constraints, views, indexes, and development seed data
-- [database/queries/operations.sql](database/queries/operations.sql) — transaction-safe ERP operation templates
+- [database/migrations/002_additive_erp_alignment.sql](database/migrations/002_additive_erp_alignment.sql) — additive migration for an already initialized database
+- [database/queries/operations.sql](database/queries/operations.sql) — transaction-safe ERP operation templates, including MWA / FEFO / backorders
 - [database/README.md](database/README.md) — architecture, ownership, integrity, security, and deployment guidance
 - [BACKEND_SETUP.md](BACKEND_SETUP.md) — .NET/Npgsql and React integration setup
 
-No production business data is included. Seed data is limited to development roles, permissions, catalog basics, warehouse basics, and financial accounts.
+No production business data is included in the SQL seed. Seed data is limited to development roles, permissions, catalog basics, warehouse basics, and financial accounts. The current archive includes a local `.env` file: do not commit or share that file if it contains real credentials; use `.env.example` as the template.
 
 ### 2. Front-End (`frontend-react/`)
 The React + TypeScript client (`AURA ERP`) is containerized and documented in [frontend-react/README.md](frontend-react/README.md).
@@ -65,16 +66,17 @@ docker compose up --build -d postgres frontend-prod
   ```powershell
   docker compose down
   ```
-* **Stop all services and reset the database volume (re-runs `schema.sql`):**
+* **Destructive reset only (deletes the PostgreSQL data volume and re-runs `schema.sql`):**
   ```powershell
   docker compose down -v
   ```
+  **Warning:** this permanently deletes the named PostgreSQL volume. Do not run it when you need to preserve existing ERP data. For an existing database, apply `database/migrations/002_additive_erp_alignment.sql` instead.
 
 ---
 
 ## Application Architecture
 
-The back-end should use **ASP.NET Core** with **Npgsql** and expose authenticated REST APIs through the API Gateway for the React client. **React must never connect directly to PostgreSQL.**
+The planned back-end should use **ASP.NET Core** with **Npgsql** and expose authenticated REST APIs through the API Gateway for the React client. The uploaded source snapshot does not contain the ASP.NET Core project yet; the React UI still uses mock authentication and mock dashboard data. **React must never connect directly to PostgreSQL.**
 
 Back-end modules follow the database schema boundaries:
 - `identity` — Users, roles, permissions, and JWT authentication
@@ -87,3 +89,7 @@ Back-end modules follow the database schema boundaries:
 - `audit` & `integration` — Audit logs and transactional outbox events
 
 Inventory sales, reservations, payment allocations, invoice confirmation, accounting entries, and outbox publishing must execute inside PostgreSQL transactions. See [database/README.md](database/README.md) and [database/queries/operations.sql](database/queries/operations.sql) before implementing these workflows.
+
+> Validation note: SQL received static structural checks only in this workspace; it was not run against a live PostgreSQL server. Apply to a backup/test database before using it in production.
+
+Security note: the uploaded `.env` file was retained unchanged to avoid removing existing files. Review its contents privately and do not publish secrets or commit a tracked `.env` file. `.gitignore` does not untrack a file that Git already tracks.
