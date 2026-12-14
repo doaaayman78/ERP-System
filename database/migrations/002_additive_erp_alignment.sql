@@ -309,7 +309,7 @@ SELECT p.product_id, p.product_code, p.name AS product_name,
        a.is_primary
 FROM catalog.products p
 JOIN catalog.product_category_assignments a USING (product_id)
-JOIN catalog.product_categories c USING (category_id);
+JOIN catalog.product_categories c ON c.category_id = a.category_id;
 
 -- ---------------------------------------------------------------------------
 -- 3. Party: multiple contacts and addresses, plus supplier representatives as
@@ -1276,9 +1276,9 @@ SELECT sp.supplier_id, e.name AS supplier_name, p.product_id, p.product_code,
        p.name AS product_name, c.category_id, c.code AS category_code,
        c.name AS category_name, sp.is_preferred, sp.is_active
 FROM catalog.supplier_products sp
-JOIN catalog.products p USING (product_id)
-JOIN catalog.product_category_assignments a USING (product_id)
-JOIN catalog.product_categories c USING (category_id)
+JOIN catalog.products p ON p.product_id = sp.product_id
+JOIN catalog.product_category_assignments a ON a.product_id = p.product_id
+JOIN catalog.product_categories c ON c.category_id = a.category_id
 LEFT JOIN party.business_entities e ON e.entity_id = sp.supplier_id;
 
 CREATE OR REPLACE VIEW pricing.v_effective_customer_prices AS
@@ -1289,11 +1289,37 @@ WHERE effective_from <= now()
   AND (effective_to IS NULL OR effective_to > now());
 
 CREATE OR REPLACE VIEW inventory.v_reservations AS
-SELECT r.*, rl.product_id, rl.unit_id, rl.quantity, rl.collected_quantity,
-       rl.requested_quantity, rl.reserved_quantity, rl.backordered_quantity,
-       rl.sales_order_line_id
+SELECT
+    r.reservation_id,
+    r.reservation_number,
+    r.customer_id,
+    r.reservation_date,
+    r.status,
+    r.payment_status,
+    r.expiry_date,
+    r.total_amount,
+    r.paid_amount,
+    r.remaining_amount,
+    r.notes,
+    r.created_by,
+    r.confirmed_by,
+    r.collected_at,
+    r.created_at,
+    r.updated_at,
+    r.version,
+    rl.product_id,
+    rl.unit_id,
+    rl.quantity,
+    rl.collected_quantity,
+    r.sales_order_id,
+    r.confirmed_at,
+    rl.requested_quantity,
+    rl.reserved_quantity,
+    rl.backordered_quantity,
+    rl.sales_order_line_id
 FROM inventory.stock_reservations r
-JOIN inventory.stock_reservation_lines rl USING (reservation_id);
+JOIN inventory.stock_reservation_lines rl
+    ON rl.reservation_id = r.reservation_id;
 
 CREATE OR REPLACE VIEW inventory.v_mwa_inventory_valuation AS
 SELECT product_id, warehouse_id, base_unit_id, quantity_on_hand,
