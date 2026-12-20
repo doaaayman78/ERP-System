@@ -29,13 +29,13 @@ import './inventory.css';
 
 type DetailTab = 'stock' | 'batches' | 'locations' | 'receipts';
 
-interface Props { language: string }
+interface Props { language: string; canManageProducts?: boolean }
 
 const dateLabel = (value: string | null | undefined, locale: string) => value
   ? new Date(value).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-GB')
   : '—';
 
-export function WarehousesPage({ language }: Props) {
+export function WarehousesPage({ language, canManageProducts = true }: Props) {
   const ar = language === 'ar';
   const [items, setItems] = useState<Warehouse[]>([]);
   const [inventoryArea, setInventoryArea] = useState<'warehouses' | 'products'>('warehouses');
@@ -217,7 +217,7 @@ export function WarehousesPage({ language }: Props) {
   if (!selectedWarehouse) {
     return (
       <section className="inventory-module" dir={ar ? 'rtl' : 'ltr'}>
-        <div className="inventory-module-header"><div><span className="inventory-eyebrow">{ar ? 'إدارة المخزون' : 'INVENTORY MANAGEMENT'}</span><h1>{ar ? 'المخازن' : 'Warehouses'}</h1><p>{ar ? 'اختاري مخزنًا لعرض البضاعة والأرصدة والتشغيلات وحركات الاستلام.' : 'Open a warehouse to inspect stock, batches, storage locations and receipts.'}</p></div><div className="inventory-header-actions"><button type="button" className="inventory-primary" onClick={() => setInventoryArea('products')}><Package size={15}/>{ar ? 'إدارة المنتجات' : 'Manage products'}</button><button className="inventory-refresh" onClick={() => void loadWarehouses()} disabled={loading}><RefreshCw size={15}/>{ar ? 'تحديث' : 'Refresh'}</button></div></div>
+        <div className="inventory-module-header"><div><span className="inventory-eyebrow">{ar ? 'إدارة المخزون' : 'INVENTORY MANAGEMENT'}</span><h1>{ar ? 'المخازن' : 'Warehouses'}</h1><p>{ar ? 'اختاري مخزنًا لعرض البضاعة والأرصدة والتشغيلات وحركات الاستلام.' : 'Open a warehouse to inspect stock, batches, storage locations and receipts.'}</p></div><div className="inventory-header-actions">{canManageProducts&&<button type="button" className="inventory-primary" onClick={() => setInventoryArea('products')}><Package size={15}/>{ar ? 'إدارة المنتجات' : 'Manage products'}</button>}<button className="inventory-refresh" onClick={() => void loadWarehouses()} disabled={loading}><RefreshCw size={15}/>{ar ? 'تحديث' : 'Refresh'}</button></div></div>
         <div className="inventory-metrics"><article><span>{ar ? 'إجمالي المخازن' : 'Total Warehouses'}</span><strong>{loading ? '—' : items.length}</strong></article><article><span>{ar ? 'المخازن النشطة' : 'Active Warehouses'}</span><strong>{loading ? '—' : activeCount}</strong></article><article><span>{ar ? 'المخازن غير النشطة' : 'Inactive Warehouses'}</span><strong>{loading ? '—' : inactiveCount}</strong></article></div>
         <div className="inventory-directory"><div className="inventory-directory-header"><div><h2>{ar ? 'قائمة المخازن' : 'Warehouse Directory'}</h2><p>{ar ? 'اضغطي على فتح المخزن لمشاهدة محتوياته.' : 'Select a warehouse to view its contents.'}</p></div><label className="inventory-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder={ar ? 'ابحث عن مخزن...' : 'Search warehouses...'}/></label></div>
           {error && <div className="inventory-error" role="alert"><span>{error}</span><button onClick={() => void loadWarehouses()}>{ar ? 'إعادة المحاولة' : 'Retry'}</button></div>}
@@ -237,7 +237,7 @@ export function WarehousesPage({ language }: Props) {
 
   return (
     <section className="inventory-module" dir={ar ? 'rtl' : 'ltr'}>
-      <div className="inventory-module-header"><div><button className="inventory-back" onClick={backToWarehouses}><ArrowLeft size={15}/>{ar ? 'كل المخازن' : 'All warehouses'}</button><span className="inventory-eyebrow">{selectedWarehouse.code}</span><h1>{selectedWarehouse.name}</h1><p>{selectedWarehouse.address || (ar ? 'محتويات المخزن وحركاته التشغيلية' : 'Warehouse stock and operations')}</p></div><div className="inventory-header-actions"><button type="button" className="inventory-primary" onClick={() => { setSelectedWarehouse(null); setInventoryArea('products'); }}><Package size={15}/>{ar ? 'إدارة المنتجات' : 'Manage products'}</button><button className="inventory-refresh" onClick={() => void loadDetail()} disabled={detailLoading}><RefreshCw size={15}/>{ar ? 'تحديث البيانات' : 'Refresh data'}</button></div></div>
+      <div className="inventory-module-header"><div><button className="inventory-back" onClick={backToWarehouses}><ArrowLeft size={15}/>{ar ? 'كل المخازن' : 'All warehouses'}</button><span className="inventory-eyebrow">{selectedWarehouse.code}</span><h1>{selectedWarehouse.name}</h1><p>{selectedWarehouse.address || (ar ? 'محتويات المخزن وحركاته التشغيلية' : 'Warehouse stock and operations')}</p></div><div className="inventory-header-actions">{canManageProducts&&<button type="button" className="inventory-primary" onClick={() => { setSelectedWarehouse(null); setInventoryArea('products'); }}><Package size={15}/>{ar ? 'إدارة المنتجات' : 'Manage products'}</button>}<button className="inventory-refresh" onClick={() => void loadDetail()} disabled={detailLoading}><RefreshCw size={15}/>{ar ? 'تحديث البيانات' : 'Refresh data'}</button></div></div>
       <div className="inventory-detail-tabs">{tabs.map(item => { const Icon = item.icon; return <button key={item.id} className={tab === item.id ? 'selected' : ''} onClick={() => { setTab(item.id); setSelectedReceipt(null); setReceiptMessage(''); }}><Icon size={16}/>{item.label}</button>; })}</div>
       {detailError && <div className="inventory-error" role="alert"><span>{detailError}</span><button onClick={() => void loadDetail()}>{ar ? 'إعادة المحاولة' : 'Retry'}</button></div>}
       {detailLoading ? <div className="inventory-empty">{ar ? 'جاري تحميل البيانات...' : 'Loading...'}</div> : null}

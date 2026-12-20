@@ -201,6 +201,14 @@ export interface BackorderAllocationResult {
 }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+export interface EntityRow { entity_id:number; entity_code:string; name:string; phone:string; email:string|null; address:string|null; tax_number:string|null; commercial_registration_number:string|null; entity_type:string; status:string; roles:string; customer_type:string|null; customer_credit:number|null; supplier_credit:number|null; customer_terms:number|null; supplier_terms:number|null; customer_balance:number; supplier_balance:number; created_at:string; last_activity_at:string|null }
+export function getEntities(search=''): Promise<EntityRow[]> { return request(`/api/v1/entities${search ? `?search=${encodeURIComponent(search)}` : ''}`); }
+export interface EntityActivity { audit_id:number; user_id:number|null; actor:string; action:string; entity_type:string; entity_id:string; reason:string|null; new_values:unknown; occurred_at:string }
+export function getEntityActivity(): Promise<EntityActivity[]> { return request('/api/v1/entities/activity'); }
+export function setEntityStatus(id:number,status:'ACTIVE'|'INACTIVE'): Promise<unknown> { return request(`/api/v1/entities/${id}/status`,{method:'PATCH',body:JSON.stringify({status})}); }
+export function deleteEntity(id:number): Promise<void> { return request(`/api/v1/entities/${id}`,{method:'DELETE'}); }
+export function createEntity(payload: {name:string;phone:string;roles:string[];entityType:string;email?:string;address?:string;taxNumber?:string;commercialRegistrationNumber?:string;customerType?:string;creditLimit?:number;paymentTermsDays?:number;openingBalance?:number}): Promise<{entityId:number;entityCode:string}> { return request('/api/v1/entities',{method:'POST',body:JSON.stringify(payload)}); }
+export function updateEntity(id:number,payload: {name:string;phone:string;roles:string[];entityType:string;email?:string;address?:string;taxNumber?:string;commercialRegistrationNumber?:string;customerType?:string;creditLimit?:number;paymentTermsDays?:number}): Promise<{entityId:number}> { return request(`/api/v1/entities/${id}`,{method:'PUT',body:JSON.stringify(payload)}); }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
