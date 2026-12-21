@@ -610,3 +610,118 @@ export function getInventoryExpiryAlerts(filters: { warehouseId?: number; produc
 export function getWarehouseInventoryValues(): Promise<WarehouseInventoryValue[]> {
   return request('/api/v1/inventory/mwa/total-value');
 }
+
+// Suppliers API (party.business_entities / party.supplier_profiles) (added 2026-12-19)
+export interface SupplierListItem {
+  supplierId: number;
+  entityCode: string;
+  name: string;
+  displayName: string | null;
+  phone: string | null;
+  email: string | null;
+  status: 'ACTIVE' | 'INACTIVE' | 'BLOCKED' | string;
+  creditLimit: number;
+  paymentTermsDays: number;
+  balance: number;
+  createdAt: string;
+}
+
+export interface SupplierDetail {
+  supplierId: number;
+  entityCode: string;
+  entityType: 'PERSON' | 'ORGANIZATION' | string;
+  legalName: string;
+  displayName: string | null;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  taxNumber: string | null;
+  commercialRegistrationNumber: string | null;
+  notes: string | null;
+  status: 'ACTIVE' | 'INACTIVE' | 'BLOCKED' | string;
+  creditLimit: number;
+  paymentTermsDays: number;
+  balance: number;
+  createdAt: string;
+  updatedAt: string;
+  isAlsoCustomer: boolean;
+}
+
+export interface SupplierTransaction {
+  statementDate: string;
+  reference: string;
+  entryType: string;
+  amount: number;
+}
+
+export interface SupplierFilters {
+  search?: string;
+  status?: string;
+  includeInactive?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface CreateSupplierPayload {
+  entityCode?: string | null;
+  entityType: 'PERSON' | 'ORGANIZATION';
+  legalName: string;
+  displayName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  taxNumber?: string | null;
+  commercialRegistrationNumber?: string | null;
+  notes?: string | null;
+  creditLimit: number;
+  paymentTermsDays: number;
+  alsoCustomer: boolean;
+}
+
+export interface UpdateSupplierPayload {
+  legalName: string;
+  displayName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  taxNumber?: string | null;
+  commercialRegistrationNumber?: string | null;
+  notes?: string | null;
+  status: 'ACTIVE' | 'INACTIVE' | 'BLOCKED';
+}
+
+export function getSuppliers(filters: SupplierFilters = {}): Promise<SupplierListItem[]> {
+  return request(`/api/v1/suppliers${queryString({
+    search: filters.search?.trim(), status: filters.status,
+    includeInactive: filters.includeInactive ?? false, limit: filters.limit ?? 100, offset: filters.offset ?? 0,
+  })}`);
+}
+
+export function getSupplier(supplierId: number): Promise<SupplierDetail> {
+  return request(`/api/v1/suppliers/${supplierId}`);
+}
+
+export function createSupplier(payload: CreateSupplierPayload): Promise<{ supplierId: number }> {
+  return request('/api/v1/suppliers', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export function updateSupplier(supplierId: number, payload: UpdateSupplierPayload): Promise<void> {
+  return request(`/api/v1/suppliers/${supplierId}`, { method: 'PUT', body: JSON.stringify(payload) });
+}
+
+export function setSupplierCreditLimit(supplierId: number, creditLimit: number): Promise<void> {
+  return request(`/api/v1/suppliers/${supplierId}/credit-limit`, { method: 'PUT', body: JSON.stringify({ creditLimit }) });
+}
+
+export function setSupplierPaymentTerms(supplierId: number, paymentTermsDays: number): Promise<void> {
+  return request(`/api/v1/suppliers/${supplierId}/payment-terms`, { method: 'PUT', body: JSON.stringify({ paymentTermsDays }) });
+}
+
+export function getSupplierBalance(supplierId: number): Promise<{ supplierId: number; balance: number }> {
+  return request(`/api/v1/suppliers/${supplierId}/balance`);
+}
+
+export function getSupplierTransactions(supplierId: number): Promise<SupplierTransaction[]> {
+  return request(`/api/v1/suppliers/${supplierId}/transactions`);
+}
