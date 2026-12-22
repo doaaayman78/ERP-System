@@ -7,6 +7,7 @@ using ERP.Application.Inventory.Insights;
 using ERP.Application.Inventory.Operations;
 using ERP.Application.Sales.Orders;
 using ERP.Application.Catalog;
+using ERP.Application.Party.Suppliers;
 
 using ERP.Infrastructure.Inventory.Batches;
 using ERP.Infrastructure.Inventory.Locations;
@@ -17,6 +18,7 @@ using ERP.Infrastructure.Inventory.Insights;
 using ERP.Infrastructure.Inventory.Operations;
 using ERP.Infrastructure.Sales.Orders;
 using ERP.Infrastructure.Catalog;
+using ERP.Infrastructure.Party.Suppliers;
 using ERP.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
@@ -74,6 +76,8 @@ public static class DependencyInjection
         services.AddScoped<IWarehouseReceiptLineRepository, WarehouseReceiptLineRepository>();
         services.AddScoped<IWarehouseReceiptLineMaintenanceRepository, WarehouseReceiptLineMaintenanceRepository>();
         services.AddScoped<IWarehouseReceiptConfirmationRepository, WarehouseReceiptConfirmationRepository>();
+
+        services.AddScoped<ISupplierRepository, SupplierRepository>();
 
         return services;
     }

@@ -20,6 +20,51 @@ services:
       timeout: 5s
       retries: 10
 
+  # ASP.NET Core API (ERP.Api) - builds the backend/ solution in a container.
+  # No local .NET SDK needed: `docker compose up --build backend` does it all.
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: erp-backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-8000}:8080"
+    environment:
+      Database__Host: postgres
+      Database__Port: 5432
+      Database__Name: ${POSTGRES_DB:-erp}
+      Database__Username: ${POSTGRES_USER:-erp_app}
+      Database__Password: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - erp-network
+
+  # One-off test runner: `docker compose --profile tests run --rm backend-tests`
+  # Runs "dotnet test" for both ERP.UnitTests and ERP.IntegrationTests inside
+  # a container against the "postgres" service - no local .NET SDK needed.
+  backend-tests:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: test
+    container_name: erp-backend-tests
+    profiles: ["tests"]
+    environment:
+      Database__Host: postgres
+      Database__Port: 5432
+      Database__Name: ${POSTGRES_DB:-erp}
+      Database__Username: ${POSTGRES_USER:-erp_app}
+      Database__Password: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - erp-network
+
   # Development React Web server with volume mount
   frontend-dev:
     build:
@@ -33,32 +78,12 @@ services:
       - /app/node_modules
     environment:
       - CHOKIDAR_USEPOLLING=true
-      - VITE_API_PROXY_TARGET=http://api:8081
+      - VITE_API_PROXY_TARGET=http://backend:8080
     depends_on:
       postgres:
         condition: service_healthy
-      api:
+      backend:
         condition: service_started
-    networks:
-      - erp-network
-
-  api:
-    build:
-      context: .
-      dockerfile: backend/src/ERP.Api/Dockerfile
-    container_name: aura-erp-api
-    environment:
-      Database__Host: postgres
-      Database__Port: 5432
-      Database__Name: ${POSTGRES_DB:-erp}
-      Database__Username: ${POSTGRES_USER:-erp_app}
-      Database__Password: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      ASPNETCORE_URLS: http://+:8081
-    ports:
-      - "${API_PORT:-8081}:8081"
-    depends_on:
-      postgres:
-        condition: service_healthy
     networks:
       - erp-network
 
@@ -73,7 +98,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      api:
+      backend:
         condition: service_started
     networks:
       - erp-network
